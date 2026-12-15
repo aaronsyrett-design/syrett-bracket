@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Syrett Holiday Bracketology</title>
+<meta name="claude:search" content="A family holiday planning game. Everyone adds their own ideas, likes as many outings as they want from a researched list of breakfasts, light shows, concerts, games and mountain days, the list is weighted and seeded into one four-way bracket per open day, and the family votes head-to-head until each day has a winner. A red scoreboard calendar strip fills in as winners are decided, like a March Madness bracket for Christmas break.">
+<meta name="theme-color" content="#b3122e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bracketology">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday family game, sports-broadcast energy, crisp and clean
+   IDEA a tournament bracket board crossed with an advent calendar
+   PICTURE a scoreboard strip of 16 day tiles, Dec 17 to Jan 1, locked days filled, open days filling with winners
+   COLOUR white / night ground, deep red #b3122e band, ice #dff0f7 support, gold #e3b53b for must-dos and winners
+   TYPE Big Shoulders Display 800 + Inter
+   LAYOUT title and strip in the red band, tabs, then one working view; phone stacks the same */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1016);--ink:light-dark(#16110f,#eef2f5);--mute:light-dark(#6a605d,#9aa8b4);--line:light-dark(#e8e1df,#232c36);--card:light-dark(#fbf9f8,#131a22);--red:#b3122e;--red2:light-dark(#8e0d23,#e0435d);--ice:light-dark(#dff0f7,#15303d);--gold:#e3b53b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.02;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:26px 0 22px}
+.top h1{font-size:clamp(40px,7vw,68px);font-weight:900;text-transform:none}
+.top p{margin:6px 0 16px;color:#ffe1e6;max-width:62ch}
+.strip{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px}
+.tile{border-radius:7px;padding:6px 5px 7px;min-height:92px;display:flex;flex-direction:column;gap:3px;background:#8e0d23;border:1px solid #d6475f;position:relative;overflow:hidden}
+.tile .dn{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:clamp(18px,2.4vw,26px);line-height:1}
+.tile .wd{font-size:11px;opacity:.8}
+.tile .ev{font-size:11px;line-height:1.2;font-weight:600}
+.tile.lock{background:#fff;color:var(--red);border-color:#fff}
+.tile.open{background:transparent;border-style:dashed;border-color:#f08a9c}
+.tile.open .ev{opacity:.75;font-weight:500}
+.tile.won{background:var(--gold);color:#2a1d00;border-color:var(--gold);border-style:solid}
+.tile.won .ev{opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:13px;color:#ffe1e6}
+@media(max-width:860px){.strip{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:520px){.tile{min-height:70px}.tile .ev{display:none}.tile.lock::after,.tile.won::after{content:"";position:absolute;right:5px;top:6px;width:8px;height:8px;border-radius:50%;background:currentColor}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Syrett Holiday Bracketology</h1>
+    <p>Round 1: everyone adds their own ideas. Round 2: like every idea you'd do and pick three must-dos. Round 3: the top ideas get seeded into a four-way bracket for each open day and the family votes head to head. Round 4: the winners become our calendar.</p>
+    <div class="strip" id="strip"></div>
+    <div class="legend"><span>White = already locked</span><span>Dashed = open day</span><span>Gold = bracket winner</span></div>
+  </div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-top:10px;padding-bottom:10px}
+.who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.who b{font-size:14px;color:var(--mute);font-weight:600;margin-right:2px}
+.nm{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
+.nm[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.who.flash .nm{animation:fl .5s 2}
+@keyframes fl{50%{border-color:var(--gold);background:var(--ice)}}
+.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tab{border:0;background:transparent;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.sync{font-size:13px;color:var(--mute);width:100%}
+@media(max-width:700px){.tabs{margin-left:0;width:100%}.tab{flex:1}}
+</style>
+<div class="bar">
+  <div class="wrap">
+    <div class="who" id="who"><b>I'm</b></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t0" aria-selected="true">1 Ideas</button>
+      <button class="tab" role="tab" id="t1" aria-selected="false">2 Pick</button>
+      <button class="tab" role="tab" id="t2" aria-selected="false">3 Brackets</button>
+      <button class="tab" role="tab" id="t3" aria-selected="false">4 Calendar</button>
+    </div>
+    <div class="sync" id="sync">Votes save on this phone. Pass it around the table.</div>
+  </div>
+</div>
+
+<style>
+main{padding:18px 0 120px}
+.lead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;margin-bottom:14px}
+.lead h2{font-size:clamp(30px,4.6vw,44px);font-weight:800}
+.lead p{margin:4px 0 0;color:var(--mute);max-width:64ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 13px;min-height:40px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ice);border-color:var(--red2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 14px 12px;display:flex;flex-direction:column;gap:6px;transition:transform .15s,border-color .15s}
+.card.liked{border-color:var(--red2)}
+.card.star{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+.card .cat{font-size:12px;font-weight:700;color:var(--red2)}
+.card h3{font-size:24px;font-weight:800}
+.card .meta{font-size:14px;color:var(--mute)}
+.card .note{font-size:14px}
+.card .days{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.card .days span{font-size:12px;font-weight:600;background:var(--ice);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.card .src{font-size:13px;color:var(--mute)}
+.card .src a{color:inherit}
+.acts{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:6px}
+.like,.must{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:700;display:flex;align-items:center;gap:6px}
+.like svg,.must svg{width:18px;height:18px}
+.like[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.must[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#2a1d00}
+.fans{margin-left:auto;display:flex;gap:3px}
+.fans i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;background:var(--ice);color:var(--ink)}
+.fans i.s{background:var(--gold);color:#2a1d00}
+.pop{animation:pop .25s}
+.add{display:grid;gap:6px;max-width:640px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:22px}
+.add label,.add .lbl{font-size:14px;font-weight:600;margin-top:6px}
+.add input{font:16px Inter,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.add .chips{margin:2px 0 8px}
+.sub{font-size:28px;font-weight:800;margin:6px 0 10px}
+.by{font-size:12px;font-weight:700;background:var(--gold);color:#2a1d00;border-radius:6px;padding:1px 7px;margin-left:6px}
+.x{margin-left:auto;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px;padding:6px 12px;font-weight:600;font-size:14px}
+@keyframes pop{50%{transform:scale(1.03)}}
+</style>
+<main class="wrap">
+  <section id="v0">
+    <div class="lead">
+      <div><h2>Round 1: add your ideas</h2><p>Anything goes, from a breakfast spot to a full day trip. Your ideas join the researched list in Round 2, tagged with your name.</p></div>
+    </div>
+    <form class="add" id="addForm" autocomplete="off">
+      <label for="aT">Idea</label>
+      <input id="aT" maxlength="70" placeholder="Example: Red Iguana dinner" required>
+      <label for="aW">Where or when (optional)</label>
+      <input id="aW" maxlength="70" placeholder="Example: downtown, any night">
+      <label for="aN">Why it's great (optional)</label>
+      <input id="aN" maxlength="120" placeholder="Example: best mole in Utah">
+      <span class="lbl">Which days could it work?</span>
+      <div class="chips" id="aD"></div>
+      <button class="go" type="submit">Add my idea</button>
+    </form>
+    <h3 class="sub" id="famH">Family ideas</h3>
+    <div class="grid" id="fam"></div>
+  </section>
+
+  <section id="v1" hidden>
+    <div class="lead">
+      <div><h2>Round 2: like everything you'd do</h2><p>No limit on likes. Three must-dos each count triple. Family ideas sit next to a researched list checked against this year’s real dates, times and prices.</p></div>
+    </div>
+    <div class="chips" id="cats"></div>
+    <div class="grid" id="ideas"></div>
+  </section>
+
+<style>
+.empty{background:var(--ice);border-radius:16px;padding:26px 22px}
+.empty h3{font-size:30px;font-weight:800;margin-bottom:6px}
+.go{background:var(--red);color:#fff;border:0;border-radius:12px;padding:13px 20px;min-height:50px;font-weight:700;font-size:16px}
+.go.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.day{border:1.5px solid var(--line);border-radius:16px;padding:14px;background:var(--card)}
+.day header{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.day header .disp{font-size:34px;font-weight:900;color:var(--red2)}
+.day header b{font-size:15px}
+.day .dnote{font-size:13px;color:var(--mute);margin:0 0 8px}
+.rd{font-size:12px;font-weight:700;color:var(--mute);margin:10px 0 4px}
+.m{display:grid;gap:4px}
+.op{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:48px}
+.op .sd{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:20px;color:var(--mute);text-align:center}
+.op .tt{font-weight:600;font-size:15px;line-height:1.25}
+.op .tt small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.op .vc{display:flex;gap:2px}
+.op .vc i{width:8px;height:8px;border-radius:50%;background:var(--red2)}
+.op.mine{border-color:var(--red);background:var(--ice)}
+.op.ahead{box-shadow:inset 4px 0 0 var(--red)}
+.op.champ{border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
+.vs{font-size:11px;font-weight:700;color:var(--mute);text-align:center}
+.wn{margin-top:10px;font-size:14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.wn span{background:var(--gold);color:#2a1d00;border-radius:6px;padding:2px 8px}
+.how{font-size:14px;color:var(--mute);margin:-4px 0 16px;max-width:72ch}
+</style>
+  <section id="v2" hidden>
+    <div class="lead">
+      <div><h2>Round 3: bracketology</h2><p id="v2sub"></p></div>
+      <button class="go ghost" id="reseed">Reseed from Round 1</button>
+    </div>
+    <p class="how">Seeding: a like is 1 point, a must-do is 3. Ideas go to the days they can actually happen, and the top seeds are spread so no day gets two favorites. Seed 1 plays seed 4, seed 2 plays seed 3, winners meet in the final. Ties go to the higher seed.</p>
+    <div id="board"></div>
+  </section>
+
+<style>
+.cal{display:grid;gap:0;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.row .when{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800;font-size:28px;line-height:1}
+.row .when small{display:block;font:600 13px Inter,sans-serif;color:var(--mute)}
+.row h3{font-size:24px;font-weight:800}
+.row p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.row .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;margin-top:4px}
+.tag.l{background:var(--ice)}.tag.w{background:var(--gold);color:#2a1d00}.tag.o{border:1px dashed var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.msg{font-size:14px;color:var(--mute);margin-top:8px}
+@media(max-width:600px){.row{grid-template-columns:76px minmax(0,1fr)}.board{grid-template-columns:1fr}}
+</style>
+  <section id="v3" hidden>
+    <div class="lead"><div><h2>Round 4: the calendar</h2><p id="v3sub"></p></div></div>
+    <div class="cal" id="cal"></div>
+    <div class="tools"><button class="go" id="copy">Copy the calendar</button><button class="go ghost" id="wipe">Clear every vote</button></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </section>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--ink);color:var(--bg)}
+.dock .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.dock .st{font-size:14px;font-weight:600}
+.dock .st b{color:var(--gold)}
+.dock .go{margin-left:auto;padding:10px 16px;min-height:44px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--gold);color:#2a1d00;font-weight:700;padding:10px 16px;border-radius:10px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+</main>
+<div class="dock" id="dock"><div class="wrap"><span class="st" id="dockSt"></span><button class="go" id="dockGo"></button></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+{
+const PEOPLE=['Aaron','Renae','Caleb','Avery','Presley'];
+const DAYS=[[17,'Thu'],[18,'Fri'],[19,'Sat'],[20,'Sun'],[21,'Mon'],[22,'Tue'],[23,'Wed'],[24,'Thu'],[25,'Fri'],[26,'Sat'],[27,'Sun'],[28,'Mon'],[29,'Tue'],[30,'Wed'],[31,'Thu'],[32,'Fri']];
+const LOCK={18:'Luminaria (Caleb’s pick)',20:'Grandpa Brian and Myra’s',22:'Cousin gift exchange',25:'Christmas at home',26:'Caleb’s birthday, his call'};
+const NOTE={24:'Christmas Eve',27:'Elise’s homecoming is at 10:30am, so think afternoon or night.',30:'Mom and Dad’s 28th anniversary: family plan early, their dinner after.',31:'New Year’s Eve',32:'New Year’s Day'};
+const OPEN=[17,19,21,23,24,27,28,29,30,31,32];
+const lab=d=>d===32?'Jan 1':'Dec '+d;
+const wd=d=>DAYS.find(x=>x[0]===d)[1];
+const NS=[17,19,21,23,24,28,29,30,31];
+const CATS=['Breakfast','Lights','Shows','Game day','Mountain','Home and town','Movie nights','Family ideas'];
+const I=(id,c,t,when,where,note,days,src)=>({id,c,t,when,where,note,days,src});
+const IDEAS=[
+ I('ruths',0,'Ruth’s Diner breakfast','Morning','Emigration Canyon','Trolley-car diner from 1930. Mile-high biscuits.',OPEN.filter(d=>d<32),'https://theculturetrip.com/north-america/usa/utah/articles/the-6-best-diners-in-salt-lake-city'),
+ I('penny',0,'Penny Ann’s pancakes','Morning','1810 S Main, SLC','Classic diner pancakes and pie made from scratch.',OPEN.filter(d=>d<32),'https://www.travelmag.com/?p=92080'),
+ I('sundays',0,'Sunday’s Best rooftop brunch','Late morning','Post District, SLC','Strawberry ricotta pancakes with a skyline view.',OPEN.filter(d=>d<32),'https://www.visitsaltlake.com/restaurants-and-bars/restaurants/breakfast-in-the-801/'),
+ I('santa',0,'Breakfast with Santa','9am, 11am or 1pm seating','Gardner Village','Grown kids on Santa’s lap. The photo of the year.',[19,21],'https://www.gardnervillage.com/events/detail/Gardner-Village-Events/breakfast-with-santa'),
+ I('tea',0,'Holiday afternoon tea at the Grand','Fri to Mon, 11am to 4pm','Grand America Lobby Lounge','About $52.50 per adult plus gratuity. Dress up.',[19,21,27,28,32],'https://www.grandamerica.com/?p=10002758'),
+ I('laurel',0,'Holiday brunch at Laurel','Late morning','Grand America','Special brunch on Christmas Eve and New Year’s Day.',[24,32],'https://grandamerica.com/holidays'),
+ I('temple',1,'Temple Square lights','4:30 to 10pm nightly','Downtown SLC','First year fully lit since the renovation began in 2019. Free.',OPEN,'https://sltrib.com/religion/2026/11/28/see-photos-lds-temple-square-puts/'),
+ I('lantern',1,'Magical Lantern Nights','From 5:30pm','Utah State Fairpark','New this year: giant walk-through lanterns, dinosaurs included. About $29.',OPEN,'https://www.groupon.com/deals/magical-lantern-nights'),
+ I('candle',1,'Candlelight Christmas','5 to 9pm, Mon to Sat','This Is The Place Heritage Park','A pioneer village by candlelight. Brigham’s donuts.',[17,19,21,23],'https://www.thisistheplace.org/?p=588'),
+ I('ogden',1,'Ogden Christmas Village','Evening','Ogden','Free walk-through village, lit through New Year’s Day.',OPEN,'https://bestutahrealestate.com/news/utah-holiday-lights-2026-displays-by-region'),
+ I('gardner',1,'Christmas in the Village','10am to 6pm, closed Sundays','Gardner Village','Elf scavenger hunt, lights and local shops. Free.',NS,'https://www.gardnervillage.com/christmas-in-the-village'),
+ I('drive',1,'Lights drive and cocoa run','Any night','Our neighborhoods','Rate every house out of 10. Winner street gets a second lap.',OPEN,''),
+ I('nut',2,'Ballet West: The Nutcracker','Sat 2 or 7, Mon 7, Wed 2 or 7, Thu noon','Capitol Theatre','America’s first full-length Nutcracker. For the dancers.',[19,21,23,24],'https://www.balletwest.org/events/detail/the-nutcracker-1'),
+ I('muppet',2,'Muppet Christmas Carol in Concert','7pm','Abravanel Hall','The Utah Symphony plays the score live under the film.',[23],'https://www.saltlakecountyarts.org/?p=13252'),
+ I('beast',2,'Disney’s Beauty and the Beast','Evening','Eccles Theater','Broadway tour, closes Dec 19.',[17,19],'https://www.deseret.com/entertainment/2026/01/30/utah-broadway-shows-eccles-theater-2026-season'),
+ I('pops',2,'Utah Symphony Holiday Pops','7:30pm','Abravanel Hall','The symphony’s big, loud holiday show.',[19],'https://www.saltlakecountyarts.org/?p=13300'),
+ I('mannheim',2,'Mannheim Steamroller Christmas','Evening','Eccles Theater','The synth-and-strings Christmas tradition.',[27],'https://www.saltlakecountyarts.org/?p=12995'),
+ I('hale',2,'A Christmas Carol at Hale Centre','Check showtimes','Hale Centre Theatre, Sandy','Utah’s long-running Scrooge. Pricey, around $168 resale.',[17,19,21,23],'https://www.tickpick.com/buy-a-christmas-carol-tickets-jewel-box-stage-at-hale-centre-theatre-12-1-26-5pm/8060732/'),
+ I('dinnershow',2,'Holiday music dinner show','6pm seating','Gardner Village','Dinner with live holiday music.',[17,19,21,23],'https://www.gardnervillage.com/events/detail/Gardner-Village-Events/holiday-music-dinner-show'),
+ I('dune',6,'Dune: Part Three in IMAX','Any evening','IMAX at The District','Villeneuve finishes the trilogy. Out Dec 18.',OPEN,'https://www.slashfilm.com/2322243/december-2026-movie-release-schedule/'),
+ I('avengers',6,'Avengers: Doomsday','Any evening','The District','Marvel’s big crossover. Out Dec 18.',OPEN,'https://www.boxofficemojo.com/calendar/2026-12-18/'),
+ I('jumanji',6,'Jumanji: Open World','Any evening after Christmas','The District','The lighter pick. Opens Christmas Day.',OPEN.filter(d=>d>25),'https://www.boxofficepro.com/?p=46690'),
+ I('pickflick',6,'Family-pick movie night','Evening','Home','Everyone nominates one movie, quick vote, loser makes popcorn.',OPEN,''),
+ I('canes',3,'Mammoth vs. Hurricanes','Thu Dec 17, evening','Delta Center','The defending Stanley Cup champs in town.',[17],'https://www.nhl.com/utah/news/key-home-dates-for-the-2026-27-season-feature-7-16-26'),
+ I('classic',3,'NHL Winter Classic','Late afternoon','Rice-Eccles Stadium','Mammoth vs. Avalanche. First outdoor NHL game in Utah.',[31],'https://www.nhl.com/news/utah-mammoth-colorado-avalanche-2027-winter-classic-set-for-new-years-eve'),
+ I('knicks',3,'Jazz vs. Knicks','Evening','Delta Center','The Jazz close out 2026 at home against New York.',[30],'https://www.nba.com/jazz/news/utah-jazz-2026-27-schedule-marquee-matchups'),
+ I('celtics',3,'Jazz vs. Celtics','New Year’s Day','Delta Center','A national holiday game at home.',[32],'https://www.nba.com/jazz/news/utah-jazz-2026-27-nba-schedule-analysis'),
+ I('ski',4,'Ski day','All day','Brighton or Solitude','Both open since November. Brighton needs parking reservations Fri to Sun and holidays.',OPEN,'https://www.visitsaltlake.com/blog/stories/post/what-to-expect-for-the-2026-27-ski-season/'),
+ I('sleigh',4,'Sleigh ride and western dinner','5:30, 6:30 or 7:30pm','Snowed Inn, Park City Mountain','Horse-drawn sleigh up the mountain to dinner and live music. About $150 per adult, or sleigh only for about $25.',OPEN.filter(d=>d!==24&&d!==31),'https://wanderlog.com/place/details/539808/snowed-inn-sleigh-co-restaurant'),
+ I('train',4,'North Pole Express','Evening, about 90 min','Heber Valley Railroad','Cocoa, cookies and Santa on a heritage train. Coach about $70 per adult.',OPEN.filter(d=>d<=30),'https://www.american-rails.com/uthchstrides.html'),
+ I('crater',4,'Homestead Crater soak','40-minute sessions','Midway','Swim in 90 to 96 degree water inside a limestone dome. About $16, reserve ahead.',OPEN,'https://www.visitutah.com/Articles/6-things-to-do-at-utahs-homestead-crater'),
+ I('torch24',4,'Christmas Eve Torchlight Parade','Late afternoon, descent about 6pm','Canyons Village, Park City','Torches down the mountain, Santa last. Free.',[24],'https://townlift.com/2025/12/park-city-celebrates-holidays-with-torchlight-parades-santa-visits-and-main-street-festivities/'),
+ I('deer',4,'Deer Valley Torchlight Parade','Dusk, about 6pm','Snow Park, Deer Valley','Cocoa, cookies and fireworks. Free.',[30],'https://townlift.com/2025/12/park-city-rings-in-2026-with-torchlight-parades-fireworks-and-main-street-celebrations/'),
+ I('nye',4,'Canyons Village New Year’s Eve','Night','Park City','Live music, DJ sets and fireworks.',[31],'https://www.visitparkcity.com/blog/stories/post/cant-miss-winter-events-in-park-city/'),
+ I('skate',4,'Ice skating at the Gallivan','Noon to 10pm, later Fri and Sat','Gallivan Center, downtown','Outdoor rink under the lights. Skates included.',OPEN,'https://www.thegallivancenter.com/ice-skating'),
+ I('downtown',5,'Shopping and dinner at City Creek','Afternoon into night','City Creek Center, downtown','Christmas shopping in secret pairs, then a nice dinner together.',OPEN.filter(d=>d!==24),''),
+ I('cup',5,'The Syrett Cup game night','Evening','Home','Bracketed game tournament. Winner keeps the trophy all year.',OPEN,''),
+ I('ginger',5,'Gingerbread build-off','Afternoon','Home','Teams, 60 minutes, one judge who can be bribed.',OPEN,''),
+ I('pjs',6,'Christmas classics PJ marathon','Evening','Home','Home Alone, Elf, the classics. Matching pajamas, no phones.',OPEN,''),
+ I('premiere',5,'The Syrett 2026 Premiere','Evening','Home','A three-minute reel of our year, red carpet and awards.',OPEN,''),
+ I('escape',5,'Escape room','Mon to Thu 10 to 8, Fri and Sat 10 to 10','A Great Escape, Gardner Village','Five of us, one locked room.',NS,'https://gardnervillage.com/village-hours'),
+ I('cookies',5,'Cookie drop','Afternoon','Neighbors and friends','Bake, box and deliver. Ring and run optional.',OPEN,'')
+];
+const BASE=Object.fromEntries(IDEAS.map(x=>[x.id,x]));
+const famIdea=(v)=>{if(!v||typeof v.id!=='string'||!/^u[a-z0-9]{4,30}$/.test(v.id)||!PEOPLE.includes(v.by))return null;const ds=Array.isArray(v.days)?v.days.filter(d=>OPEN.includes(d)):[];return{id:v.id,c:7,by:v.by,t:String(v.t||'').slice(0,70)||'Untitled idea',when:String(v.w||'').slice(0,70)||'Any time',where:'Added by '+v.by,note:String(v.n||'').slice(0,120),days:ds.length?ds:OPEN,src:''}};
+const BYID=new Proxy({},{get:(o,k)=>BASE[k]||(S.ideas&&S.ideas[k]?famIdea(S.ideas[k]):undefined)});
+const ALL=()=>IDEAS.concat(Object.values(S.ideas||{}).map(famIdea).filter(Boolean));
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const HEART='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.6C12 6.1 13.6 5 15.6 5 19 5 21.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>';
+const STAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+
+const KEY='syrett-bracket-2026';
+let S={r1:{},r2:{},seed:null,ideas:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(S,v);if(!S.ideas||typeof S.ideas!=='object')S.ideas={}}catch(e){}
+let me=null;try{me=localStorage.getItem(KEY+'-me')}catch(e){}
+if(!PEOPLE.includes(me))me=null;
+let db=null,shared=false,tab=0,cat=-1,aDays=[];
+
+function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+async function put(path,val){
+ if(shared&&db){try{await db.doc(path).set(val);return}catch(e){shared=false;toast('Shared board unavailable. Saving on this phone.');syncLine()}}
+ persistLocal();
+}
+async function del(path){if(shared&&db){try{await db.doc(path).delete();return}catch(e){}}persistLocal()}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+function syncLine(){$('sync').textContent=shared?'Live: everyone’s votes sync across phones.':'Votes save on this phone. Pass it around the table.'}
+
+const clean=a=>Array.isArray(a)?a.filter(id=>BYID[id]):[];
+function mine(){const r=S.r1[me]||{};return{likes:clean(r.likes),stars:clean(r.stars)}}
+function score(id){let w=0,f=[];for(const p of PEOPLE){const r=S.r1[p];if(!r)continue;const st=clean(r.stars).includes(id),lk=clean(r.likes).includes(id);if(st){w+=3;f.push([p,1])}else if(lk){w+=1;f.push([p,0])}}return{w,f}}
+const inR1=()=>PEOPLE.filter(p=>S.r1[p]&&(clean(S.r1[p].likes).length||clean(S.r1[p].stars).length));
+
+function seedNow(){
+ const pool=ALL().map(i=>({i,...score(i.id)})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w||b.f.length-a.f.length||a.i.days.length-b.i.days.length);
+ const used=new Set(),B={};OPEN.forEach(d=>B[d]=[]);
+ const left=d=>pool.filter(x=>!used.has(x.i.id)&&x.i.days.includes(d)).length;
+ for(let r=0;r<4;r++){
+  const order=OPEN.filter(d=>B[d].length===r).sort((a,b)=>left(a)-left(b)||a-b);
+  for(const d of order){const x=pool.find(x=>!used.has(x.i.id)&&x.i.days.includes(d));if(x){used.add(x.i.id);B[d].push(x.i.id)}}
+ }
+ return{at:Date.now(),days:B};
+}
+function seeds(d){const s=S.seed&&S.seed.days&&S.seed.days[d];return clean(s).slice(0,4)}
+function count(key,pair){const c=pair.map(()=>0),who=pair.map(()=>[]);for(const p of PEOPLE){const v=S.r2[p]&&S.r2[p][key];const k=pair.indexOf(v);if(k>-1){c[k]++;who[k].push(p)}}return{c,who}}
+function winOf(key,pair,sd){if(pair.length<2)return pair[0]||null;const {c}=count(key,pair);if(c[0]!==c[1])return c[0]>c[1]?pair[0]:pair[1];return sd.indexOf(pair[0])<sd.indexOf(pair[1])?pair[0]:pair[1]}
+function bracket(d){
+ const sd=seeds(d);const M=[];
+ if(sd.length===4){M.push({k:d+'a',p:[sd[0],sd[3]],r:'Semifinal'},{k:d+'b',p:[sd[1],sd[2]],r:'Semifinal'})}
+ else if(sd.length===3){M.push({k:d+'b',p:[sd[1],sd[2]],r:'Play-in'})}
+ let fp=[];
+ if(sd.length===4)fp=[winOf(d+'a',M[0].p,sd),winOf(d+'b',M[1].p,sd)];
+ else if(sd.length===3)fp=[sd[0],winOf(d+'b',M[0].p,sd)];
+ else if(sd.length===2)fp=sd.slice();
+ if(fp.length===2)M.push({k:d+'f',p:fp,r:'Final'});
+ const champ=sd.length===1?sd[0]:fp.length===2?winOf(d+'f',fp,sd):null;
+ return{sd,M,champ};
+}
+function votesIn(){const keys=[];if(!S.seed)return 0;OPEN.forEach(d=>bracket(d).M.forEach(m=>keys.push(m.k)));return PEOPLE.filter(p=>S.r2[p]&&keys.every(k=>S.r2[p][k])).length}
+
+function drawStrip(){
+ $('strip').innerHTML=DAYS.map(([d,w])=>{
+  if(LOCK[d])return `<div class="tile lock" title="${esc(LOCK[d])}"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">${esc(LOCK[d])}</span></div>`;
+  const c=S.seed?bracket(d).champ:null;
+  return c?`<div class="tile won" title="${esc(BYID[c].t)}"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">${esc(BYID[c].t)}</span></div>`
+   :`<div class="tile open"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">Open</span></div>`}).join('');
+}
+function drawWho(){
+ $('who').innerHTML='<b>I’m</b>'+PEOPLE.map(p=>`<button class="nm" data-p="${p}" aria-pressed="${me===p}">${p}</button>`).join('');
+}
+function needMe(){if(me)return false;const w=$('who');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash');toast('Tap your name first');window.scrollTo({top:$('who').getBoundingClientRect().top+scrollY-10,behavior:'smooth'});return true}
+
+function drawCats(){$('cats').innerHTML=[['All',-1],...CATS.map((c,i)=>[c,i])].map(([c,i])=>`<button class="chip" data-c="${i}" aria-pressed="${cat===i}">${esc(c)}</button>`).join('')}
+function dayChips(ds){if(ds.length===OPEN.length)return '<span>Any open day</span>';return ds.map(d=>`<span>${wd(d)} ${d===32?'Jan 1':d}</span>`).join('')}
+function cardHTML(x){
+ const m=mine(),lk=m.likes.includes(x.id),st=m.stars.includes(x.id),{f}=score(x.id);
+ return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by?`<span class="by">${esc(x.by)}</span>`:''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}">${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}">${STAR}Must-do</button><span class="fans">${f.map(([p,s])=>`<i class="${s?'s':''}" title="${p}">${p[0]}</i>`).join('')}</span></div></article>`;
+}
+function drawIdeas(){$('ideas').innerHTML=ALL().filter(x=>cat<0||x.c===cat).map(cardHTML).join('')}
+function patchCard(id){const el=document.querySelector(`.card[data-id="${id}"]`);if(!el)return;const t=document.createElement('div');t.innerHTML=cardHTML(BYID[id]);const n=t.firstElementChild;n.classList.add('pop');el.replaceWith(n)}
+
+function drawAdd(){
+ $('aD').innerHTML=`<button type="button" class="chip" data-d="0" aria-pressed="${!aDays.length}">Any open day</button>`+OPEN.map(d=>`<button type="button" class="chip" data-d="${d}" aria-pressed="${aDays.includes(d)}">${wd(d)} ${d===32?'Jan 1':d}</button>`).join('');
+ const f=Object.values(S.ideas||{}).map(famIdea).filter(Boolean).sort((a,b)=>a.by.localeCompare(b.by));
+ $('famH').textContent=f.length?`Family ideas (${f.length})`:'Family ideas';
+ $('fam').innerHTML=f.length?f.map(x=>`<article class="card"><div class="cat">Family idea<span class="by">${esc(x.by)}</span></div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}<div class="days">${dayChips(x.days)}</div>${x.by===me?`<div class="acts"><button class="x" data-del="${x.id}">Remove</button></div>`:''}</article>`).join(''):'<p class="how">No family ideas yet. Be the first.</p>';
+}
+function drawBoard(){
+ const n=inR1().length;
+ if(!S.seed){$('v2sub').textContent=`${n} of 5 have picked in Round 1.`;$('reseed').hidden=true;
+  $('board').innerHTML=`<div class="empty"><h3>Brackets aren’t seeded yet</h3><p>When everyone has liked their ideas in Round 1, seed the brackets. Each open day gets up to four contenders.</p><button class="go" id="seedBtn" ${n?'':'disabled'}>Seed the brackets</button></div>`;return}
+ $('reseed').hidden=false;
+ $('v2sub').textContent=`${votesIn()} of 5 have finished voting. Tap the one you want in each matchup.`;
+ const my=(me&&S.r2[me])||{};
+ $('board').innerHTML='<div class="board">'+OPEN.map(d=>{
+  const b=bracket(d);
+  const head=`<header><span class="disp">${lab(d)}</span><b>${wd(d)}</b></header>${NOTE[d]?`<p class="dnote">${esc(NOTE[d])}</p>`:''}`;
+  if(!b.sd.length)return `<div class="day">${head}<p class="dnote">Nobody liked an idea that fits this day. Free day, or reseed after more likes.</p></div>`;
+  if(b.sd.length===1)return `<div class="day">${head}<p class="dnote">Only one idea fits, so it wins by default.</p><div class="wn"><span>Winner</span>${esc(BYID[b.sd[0]].t)}</div></div>`;
+  const ms=b.M.map(m=>{const {c,who}=count(m.k,m.p);const w=winOf(m.k,m.p,b.sd);
+   return `<div class="rd">${m.r}</div><div class="m">${m.p.map((id,i)=>`<button class="op${my[m.k]===id?' mine':''}${m.r==='Final'&&id===b.champ?' champ':(c[0]+c[1]&&id===w?' ahead':'')}" data-k="${m.k}" data-id="${id}" title="${esc(who[i].join(', '))}"><span class="sd">${b.sd.indexOf(id)+1}</span><span class="tt">${esc(BYID[id].t)}<small>${esc(BYID[id].when)}</small></span><span class="vc">${'<i></i>'.repeat(c[i])}</span></button>`).join('<div class="vs">vs</div>')}</div>`}).join('');
+  return `<div class="day">${head}${ms}<div class="wn"><span>Leading</span>${esc(BYID[b.champ].t)}</div></div>`}).join('')+'</div>';
+}
+
+function calRows(){return DAYS.map(([d,w])=>{
+ if(LOCK[d])return{d,w,t:LOCK[d],s:'',tag:'Locked',cl:'l'};
+ const c=S.seed?bracket(d).champ:null;
+ return c?{d,w,t:BYID[c].t,s:BYID[c].when+' · '+BYID[c].where,tag:'Bracket winner',cl:'w'}:{d,w,t:'Open',s:NOTE[d]||'',tag:'Open',cl:'o'}})}
+function drawCal(){
+ const v=votesIn();$('v3sub').textContent=S.seed?(v===5?'Everyone has voted. This is the plan.':`${v} of 5 have finished bracket voting, so winners can still change.`):'Winners show up here once the brackets are seeded and voted.';
+ $('cal').innerHTML=calRows().map(r=>`<div class="row"><div class="when">${lab(r.d)}<small>${r.w}</small></div><div><h3>${esc(r.t)}</h3>${r.s?`<p>${esc(r.s)}</p>`:''}<span class="tag ${r.cl}">${r.tag}</span></div></div>`).join('');
+}
+function drawDock(){
+ const m=mine(),n=inR1().length;let st='',go='',dis=false;
+ if(tab===0){const n0=Object.keys(S.ideas||{}).length;st=me?`${me}: <b>${Object.values(S.ideas||{}).filter(v=>v.by===me).length}</b> of your ideas added \u00b7 ${n0} family ideas total`:'Tap your name to add ideas';go='Start picking'}
+ else if(tab===1){st=me?`${me}: <b>${m.likes.length}</b> liked · must-dos <b>${m.stars.length}/3</b> · ${n} of 5 in`:'Tap your name to start picking';go=S.seed?'Go vote':'Seed the brackets';dis=!S.seed&&!n}
+ else if(tab===2){const v=votesIn();st=S.seed?`<b>${v}</b> of 5 finished voting`:'Not seeded yet';go='See the calendar'}
+ else{st='Locked days plus bracket winners';go='Back to brackets'}
+ $('dockSt').innerHTML=st;$('dockGo').textContent=go;$('dockGo').disabled=dis;
+}
+function render(){drawStrip();drawWho();if(tab===0)drawAdd();if(tab===1)drawIdeas();if(tab===2)drawBoard();if(tab===3)drawCal();drawDock()}
+function show(t){tab=t;[0,1,2,3].forEach(i=>{$('v'+i).hidden=i!==t;$('t'+i).setAttribute('aria-selected',i===t)});render();window.scrollTo({top:0})}
+
+$('t0').onclick=()=>show(0);$('t1').onclick=()=>show(1);$('t2').onclick=()=>show(2);$('t3').onclick=()=>show(3);
+$('who').addEventListener('click',e=>{const b=e.target.closest('.nm');if(!b)return;me=b.dataset.p;try{localStorage.setItem(KEY+'-me',me)}catch(x){}render()});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=+b.dataset.c;drawCats();drawIdeas()});
+$('ideas').addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;if(needMe())return;
+ const id=b.closest('.card').dataset.id;const m=mine();
+ if(b.dataset.a==='like'){if(m.likes.includes(id)||m.stars.includes(id)){m.likes=m.likes.filter(x=>x!==id);m.stars=m.stars.filter(x=>x!==id)}else m.likes.push(id)}
+ else{if(m.stars.includes(id))m.stars=m.stars.filter(x=>x!==id);else{if(m.stars.length>=3){toast('Three must-dos max. Drop one first.');return}m.stars.push(id);if(!m.likes.includes(id))m.likes.push(id)}}
+ S.r1[me]={name:me,likes:m.likes,stars:m.stars,at:Date.now()};patchCard(id);drawDock();put('r1/'+me,S.r1[me]);
+});
+let armed=null;
+function confirmTap(btn,label,fn){if(armed!==btn){armed=btn;const t=btn.textContent;btn.textContent=label;setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=t}},3500);return}armed=null;fn()}
+async function doSeed(){S.seed=seedNow();S.r2={};persistLocal();render();await put('meta/brackets',S.seed);for(const p of PEOPLE)await del('r2/'+p);toast('Brackets seeded. Go vote!');show(2)}
+$('board').addEventListener('click',e=>{
+ if(e.target.id==='seedBtn'){doSeed();return}
+ const b=e.target.closest('.op');if(!b)return;if(needMe())return;
+ const r=Object.assign({},S.r2[me]||{});r[b.dataset.k]=b.dataset.id;r.name=me;S.r2[me]=r;drawBoard();drawStrip();drawDock();put('r2/'+me,r);
+});
+$('reseed').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again: this clears bracket votes',doSeed));
+$('dockGo').addEventListener('click',e=>{if(tab===0)show(1);else if(tab===1){if(S.seed)show(2);else confirmTap(e.currentTarget,'Tap again to seed',doSeed)}else if(tab===2)show(3);else show(2)});
+$('aD').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=+b.dataset.d;if(!d)aDays=[];else aDays=aDays.includes(d)?aDays.filter(x=>x!==d):aDays.concat(d);drawAdd()});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();if(needMe())return;const t=$('aT').value.trim();if(!t)return;
+ const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const v={id,by:me,t:t.slice(0,70),w:$('aW').value.trim().slice(0,70),n:$('aN').value.trim().slice(0,120),days:aDays.slice(),at:Date.now()};
+ S.ideas[id]=v;$('aT').value='';$('aW').value='';$('aN').value='';aDays=[];drawAdd();drawDock();toast('Added. It\u2019s in the Pick round now.');put('ideas/'+id,v)});
+$('fam').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;if(!S.ideas[id]||S.ideas[id].by!==me)return;delete S.ideas[id];for(const p of PEOPLE){const r=S.r1[p];if(r){r.likes=clean(r.likes).filter(x=>x!==id);r.stars=clean(r.stars).filter(x=>x!==id)}}drawAdd();drawDock();del('ideas/'+id)});
+$('copy').addEventListener('click',async()=>{const txt='Syrett Christmas Calendar\n'+calRows().map(r=>`${lab(r.d)} (${r.w}): ${r.t}${r.s?' | '+r.s:''}`).join('\n');try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied. Paste it to Claude to book it all.'}catch(x){$('msg').textContent='Copy was blocked here. Take a screenshot instead.'}});
+$('wipe').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again to clear every vote',async()=>{S={r1:{},r2:{},seed:null,ideas:S.ideas};persistLocal();render();for(const p of PEOPLE){await del('r1/'+p);await del('r2/'+p)}await del('meta/brackets');$('msg').textContent='All votes cleared.'}));
+
+drawCats();show(0);syncLine();
+
+(async()=>{
+ try{
+  if(window.FIREBASE_CONFIG&&window.firebase){firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.firestore()}
+  else{const use=window.claude&&window.claude.use;if(!use)return;db=await window.claude.use('db')}
+  if(!db)return;
+  const timer=setTimeout(()=>{},10000);
+  const ok=()=>{if(!shared){shared=true;syncLine()}clearTimeout(timer)};
+  db.collection('r1').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(v&&PEOPLE.includes(v.name))n[v.name]=v});S.r1=n;render()},()=>{});
+  db.collection('r2').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(v&&PEOPLE.includes(v.name))n[v.name]=v});S.r2=n;if(tab!==1)render();else{drawStrip();drawDock()}},()=>{});
+  db.collection('ideas').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(famIdea(v))n[v.id]=v});S.ideas=n;if(tab===0)drawAdd();else if(tab===1)drawIdeas();drawDock()},()=>{});
+  db.doc('meta/brackets').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.exists)return;ok();S.seed=s.exists?s.data():null;render()},()=>{});
+ }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
