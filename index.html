@@ -75,6 +75,16 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .who strong{font-size:15px}
 .sw{border:0;background:transparent;color:var(--red2);font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px}
 .gate{padding:26px 0 40px;max-width:640px}
+.prog{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:14px;margin:0 0 16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px}
+.prog b{margin-right:2px}
+.pp{border-radius:999px;padding:3px 10px;font-weight:600;font-size:13px;background:var(--line)}
+.pp.ok{background:var(--gold);color:#2a1d00}
+.skip{border:0;background:transparent;color:var(--red2);font-weight:700;text-decoration:underline;margin-left:auto;min-height:40px}
+.tab.lk{opacity:.45}
+.tab.lk::after{content:" \1F512";font-size:12px}
+.closed{font-weight:600;padding:14px;border-radius:12px;background:var(--ice);margin-bottom:18px}
+.like:disabled,.must:disabled,.op:disabled{opacity:.6;cursor:default}
+.res{font-size:13px;font-weight:700;color:var(--red2);margin-left:6px}
 .gate h2{font-size:clamp(34px,6vw,48px);font-weight:900}
 .gate p{color:var(--mute);margin:6px 0 18px}
 .gate .ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
@@ -151,6 +161,9 @@ main{padding:18px 0 120px}
     <div class="ppl" id="ppl"></div>
   </section>
 
+  <div class="prog" id="prog" hidden></div>
+  <section id="vL" hidden><div class="empty" id="lock"></div></section>
+
   <section id="v0">
     <div class="lead">
       <div><h2>Round 1: suggest ideas</h2><p>Optional. Anything goes, from a breakfast spot to a day trip. When you're done, tap Next at the bottom.</p></div>
@@ -211,7 +224,6 @@ main{padding:18px 0 120px}
   <section id="v2" hidden>
     <div class="lead">
       <div><h2>Round 3: bracket</h2><p id="v2sub"></p></div>
-      <button class="go ghost" id="reseed">Reseed from Round 1</button>
     </div>
     <p class="how">Seeding: a like is 1 point, a must-do is 3. Ideas go to the days they can actually happen, and the top seeds are spread so no day gets two favorites. Seed 1 plays seed 4, seed 2 plays seed 3, winners meet in the final. Ties go to the higher seed.</p>
     <div id="board"></div>
@@ -233,7 +245,7 @@ main{padding:18px 0 120px}
   <section id="v3" hidden>
     <div class="lead"><div><h2>Round 4: calendar</h2><p id="v3sub"></p></div></div>
     <div class="cal" id="cal"></div>
-    <div class="tools"><button class="go" id="copy">Copy the calendar</button><button class="go ghost" id="wipe">Clear every vote</button></div>
+    <div class="tools"><button class="go" id="copy">Copy the calendar</button><button class="go ghost" id="wipe" hidden>Start over (keeps ideas)</button></div>
     <p class="msg" id="msg" aria-live="polite"></p>
   </section>
 
@@ -319,8 +331,8 @@ const HEART='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><pa
 const STAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
 
 const KEY='syrett-bracket-2026';
-let S={r1:{},r2:{},seed:null,ideas:{}};
-try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(S,v);if(!S.ideas||typeof S.ideas!=='object')S.ideas={}}catch(e){}
+let S={r1:{},r2:{},seed:null,ideas:{},done:{}};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(S,v);if(!S.ideas||typeof S.ideas!=='object')S.ideas={};if(!S.done||typeof S.done!=='object')S.done={}}catch(e){}
 let me=null;try{me=localStorage.getItem(KEY+'-me')}catch(e){}
 if(!PEOPLE.includes(me))me=null;
 let db=null,shared=false,tab=0,cat=-1,aDays=[];
@@ -364,12 +376,26 @@ function bracket(d){
  const champ=sd.length===1?sd[0]:fp.length===2?winOf(d+'f',fp,sd):null;
  return{sd,M,champ};
 }
-function votesIn(){const keys=[];if(!S.seed)return 0;OPEN.forEach(d=>bracket(d).M.forEach(m=>keys.push(m.k)));return PEOPLE.filter(p=>S.r2[p]&&keys.every(k=>S.r2[p][k])).length}
+function votesIn(){return PEOPLE.filter(p=>DN(p).b2).length}
+const KEYS=['s','l','b1','b2'];
+const RNAME=['suggesting ideas','liking ideas','the semifinals','the finals'];
+const TABSTAGE=[0,1,2,4];
+const DN=p=>(S.done&&S.done[p])||{};
+const allDone=k=>PEOPLE.every(p=>DN(p)[k]);
+function stage(){if(!allDone('s'))return 0;if(!allDone('l')||!S.seed)return 1;if(!allDone('b1'))return 2;if(!allDone('b2'))return 3;return 4}
+const tabFor=st=>st>=4?3:st>=2?2:st;
+function semiM(b){return b.M.filter(m=>m.r!=='Final')}
+function finalM(b){return b.M.filter(m=>m.r==='Final')}
+function myRoundKeys(st){const ks=[];if(!S.seed)return ks;OPEN.forEach(d=>{const b=bracket(d);(st===2?semiM(b):finalM(b)).forEach(m=>ks.push(m))});return ks}
+function myRoundDone(st){const r=S.r2[me]||{};return myRoundKeys(st).every(m=>m.p.includes(r[m.k]))}
+let seeding=false;
+async function advance(){if(seeding||S.seed||!allDone('s')||!allDone('l'))return;seeding=true;S.seed=seedNow();persistLocal();render();await put('meta/brackets',S.seed);seeding=false}
+async function setDone(k,v,who){const p=who||me;const d=Object.assign({},DN(p),{kind:'done',name:p,[k]:v});S.done[p]=d;persistLocal();render();await put('meta/done_'+p,d);advance()}
 
 function drawStrip(){
  $('strip').innerHTML=DAYS.map(([d,w])=>{
   if(LOCK[d])return `<div class="tile lock" title="${esc(LOCK[d])}"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">${esc(LOCK[d])}</span></div>`;
-  const c=S.seed?bracket(d).champ:null;
+  const c=S.seed&&stage()>=4?bracket(d).champ:null;
   return c?`<div class="tile won" title="${esc(BYID[c].t)}"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">${esc(BYID[c].t)}</span></div>`
    :`<div class="tile open"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">Open</span></div>`}).join('');
 }
@@ -381,61 +407,81 @@ function needMe(){if(me)return false;show(tab);return true;const w=$('who');w.cl
 
 function drawCats(){$('cats').innerHTML=[['All',-1],...CATS.map((c,i)=>[c,i])].map(([c,i])=>`<button class="chip" data-c="${i}" aria-pressed="${cat===i}">${esc(c)}</button>`).join('')}
 function dayChips(ds){if(ds.length===OPEN.length)return '<span>Any open day</span>';return ds.map(d=>`<span>${wd(d)} ${d===32?'Jan 1':d}</span>`).join('')}
+const likeLock=()=>stage()!==1||!!DN(me).l;
 function cardHTML(x){
  const m=mine(),lk=m.likes.includes(x.id),st=m.stars.includes(x.id);
- return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by?`<span class="by">${esc(x.by)}</span>`:''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}">${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}">${STAR}Must-do</button></div></article>`;
+ return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by?`<span class="by">${esc(x.by)}</span>`:''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}" ${likeLock()?'disabled':''}>${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}" ${likeLock()?'disabled':''}>${STAR}Must-do</button></div></article>`;
 }
 function drawIdeas(){$('ideas').innerHTML=ALL().filter(x=>cat<0||x.c===cat).map(cardHTML).join('')}
 function patchCard(id){const el=document.querySelector(`.card[data-id="${id}"]`);if(!el)return;const t=document.createElement('div');t.innerHTML=cardHTML(BYID[id]);const n=t.firstElementChild;n.classList.add('pop');el.replaceWith(n)}
 
 function drawAdd(){
+ const st=stage(),dn=DN(me).s;$('addForm').hidden=st>0||dn;if(st>0||dn)$('added').hidden=true;
+ $('closed0')&&$('closed0').remove();
+ if(st>0||dn){const c=document.createElement('p');c.className='closed';c.id='closed0';c.textContent=st>0?'Suggestions are closed. Everyone has moved on to liking ideas.':'You\u2019re done suggesting. Waiting on the rest of the family.';$('addForm').before(c)}
  $('aD').innerHTML=`<button type="button" class="chip" data-d="0" aria-pressed="${!aDays.length}">Any open day</button>`+OPEN.map(d=>`<button type="button" class="chip" data-d="${d}" aria-pressed="${aDays.includes(d)}">${wd(d)} ${d===32?'Jan 1':d}</button>`).join('');
  const f=Object.values(S.ideas||{}).map(famIdea).filter(Boolean).sort((a,b)=>a.by.localeCompare(b.by));
  $('famH').textContent=f.length?`Family ideas (${f.length})`:'Family ideas';
  $('fam').innerHTML=f.length?f.map(x=>`<article class="card"><div class="cat">Family idea<span class="by">${esc(x.by)}</span></div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}<div class="days">${dayChips(x.days)}</div>${x.by===me?`<div class="acts"><button class="x" data-del="${x.id}">Remove</button></div>`:''}</article>`).join(''):'<p class="how">No family ideas yet. Be the first.</p>';
 }
 function drawBoard(){
- const n=inR1().length;
- if(!S.seed){$('v2sub').textContent=`${n} of 5 have liked ideas in Round 2.`;$('reseed').hidden=true;
-  $('board').innerHTML=`<div class="empty"><h3>Brackets aren’t seeded yet</h3><p>When everyone has finished liking ideas in Round 2, seed the brackets. Each open day gets up to four contenders.</p><button class="go" id="seedBtn" ${n?'':'disabled'}>Seed the brackets</button></div>`;return}
- $('reseed').hidden=false;
- $('v2sub').textContent=`${votesIn()} of 5 have finished voting. Tap the one you want in each matchup.`;
+ const st=stage();if(!S.seed){$('board').innerHTML='';return}
+ const live=(st===2&&!DN(me).b1)||(st===3&&!DN(me).b2);
+ $('v2sub').textContent=st===2?'Semifinals: pick one in each matchup. Finals open when everyone is done.':st===3?'Finals: semifinal winners face off. One pick per day.':'Final results.';
  const my=(me&&S.r2[me])||{};
  $('board').innerHTML='<div class="board">'+OPEN.map(d=>{
   const b=bracket(d);
   const head=`<header><span class="disp">${lab(d)}</span><b>${wd(d)}</b></header>${NOTE[d]?`<p class="dnote">${esc(NOTE[d])}</p>`:''}`;
-  if(!b.sd.length)return `<div class="day">${head}<p class="dnote">Nobody liked an idea that fits this day. Free day, or reseed after more likes.</p></div>`;
+  if(!b.sd.length)return `<div class="day">${head}<p class="dnote">Nobody liked an idea that fits this day. It stays a free day.</p></div>`;
   if(b.sd.length===1)return `<div class="day">${head}<p class="dnote">Only one idea fits, so it wins by default.</p><div class="wn"><span>Winner</span>${esc(BYID[b.sd[0]].t)}</div></div>`;
-  const ms=b.M.map(m=>{
-   return `<div class="rd">${m.r}</div><div class="m">${m.p.map((id,i)=>`<button class="op${my[m.k]===id?' mine':''}${m.r==='Final'&&id===b.champ?' champ':''}" data-k="${m.k}" data-id="${id}"><span class="sd">${b.sd.indexOf(id)+1}</span><span class="tt">${esc(BYID[id].t)}<small>${esc(BYID[id].when)}</small></span><span class="vc"></span></button>`).join('<div class="vs">vs</div>')}</div>`}).join('');
-  return `<div class="day">${head}${ms}<div class="wn"><span>Leading</span>${esc(BYID[b.champ].t)}</div></div>`}).join('')+'</div>';
+  const ms=b.M.map(m=>{const fin=m.r==='Final';
+   if(fin&&st<3)return `<div class="rd">Final</div><p class="dnote">Opens when everyone finishes the semifinals.</p>`;
+   const open=live&&((fin&&st===3)||(!fin&&st===2));const w=(!fin&&st>=3)||(fin&&st>=4)?winOf(m.k,m.p,b.sd):null;
+   return `<div class="rd">${m.r}</div><div class="m">${m.p.map(id=>`<button class="op${my[m.k]===id?' mine':''}${w===id?' champ':''}" data-k="${m.k}" data-id="${id}" ${open?'':'disabled'}><span class="sd">${b.sd.indexOf(id)+1}</span><span class="tt">${esc(BYID[id].t)}<small>${esc(BYID[id].when)}</small></span><span class="vc">${w===id?'<span class="res">Won</span>':''}</span></button>`).join('<div class="vs">vs</div>')}</div>`}).join('');
+  return `<div class="day">${head}${ms}${st>=4?`<div class="wn"><span>Winner</span>${esc(BYID[b.champ].t)}</div>`:''}</div>`}).join('')+'</div>';
 }
 
 function calRows(){return DAYS.map(([d,w])=>{
  if(LOCK[d])return{d,w,t:LOCK[d],s:'',tag:'Locked',cl:'l'};
- const c=S.seed?bracket(d).champ:null;
+ const c=S.seed&&stage()>=4?bracket(d).champ:null;
  return c?{d,w,t:BYID[c].t,s:BYID[c].when+' · '+BYID[c].where,tag:'Bracket winner',cl:'w'}:{d,w,t:'Open',s:NOTE[d]||'',tag:'Open',cl:'o'}})}
 function drawCal(){
- const v=votesIn();$('v3sub').textContent=S.seed?(v===5?'Everyone has voted. This is the plan.':`${v} of 5 have finished bracket voting, so winners can still change.`):'Winners show up here once the brackets are seeded and voted.';
+ $('v3sub').textContent='Everyone has voted. This is the plan.';$('wipe').hidden=me!=='Aaron';
  $('cal').innerHTML=calRows().map(r=>`<div class="row"><div class="when">${lab(r.d)}<small>${r.w}</small></div><div><h3>${esc(r.t)}</h3>${r.s?`<p>${esc(r.s)}</p>`:''}<span class="tag ${r.cl}">${r.tag}</span></div></div>`).join('');
 }
+let dockAct=null;
 function drawDock(){
- const m=mine(),n=inR1().length;let st='',go='',dis=false;
- if(tab===0){const n0=Object.keys(S.ideas||{}).length;st=`You've suggested <b>${Object.values(S.ideas||{}).filter(v=>v.by===me).length}</b> \u00b7 ${n0} from the family`;go='Next: like ideas \u2192'}
- else if(tab===1){st=`You liked <b>${m.likes.length}</b> \u00b7 must-dos <b>${m.stars.length}/3</b>`;go='Next: bracket \u2192'}
- else if(tab===2){const v=votesIn();st=S.seed?`<b>${v}</b> of 5 finished voting`:'Not seeded yet';go='Next: calendar \u2192'}
- else{st='Locked days plus bracket winners';go='\u2190 Back to bracket'}
+ const m=mine(),sg=stage();let st='',go='',dis=false;dockAct=null;
+ const cur=t=>tabFor(sg)===t&&tab===t;
+ if(tab===0){st=`You've suggested <b>${Object.values(S.ideas||{}).filter(v=>v.by===me).length}</b> \u00b7 ${Object.keys(S.ideas||{}).length} from the family`;
+  if(cur(0)){if(DN(me).s){go='Undo: add more';dockAct=()=>setDone('s',false)}else{go='I\u2019m done suggesting';dockAct=()=>setDone('s',true)}}else{go='Go to Like \u2192';dockAct=()=>show(1)}}
+ else if(tab===1){st=`You liked <b>${m.likes.length}</b> \u00b7 must-dos <b>${m.stars.length}/3</b>`;
+  if(cur(1)){if(DN(me).l){go='Undo: change likes';dockAct=()=>setDone('l',false)}else{go='I\u2019m done liking';dockAct=()=>setDone('l',true)}}else{go='Go to Bracket \u2192';dockAct=()=>show(2)}}
+ else if(tab===2){const k=sg===2?'b1':'b2',lbl=sg===2?'semifinal':'final';
+  if(sg===2||sg===3){const ks=myRoundKeys(sg),r=S.r2[me]||{},n=ks.filter(x=>x.p.includes(r[x.k])).length;st=`You\u2019ve picked <b>${n}</b> of ${ks.length} ${lbl} matchups`;
+   if(DN(me)[k]){go='Undo: change picks';dockAct=()=>setDone(k,false)}else{go=`Lock in my ${lbl} picks`;dis=!myRoundDone(sg);dockAct=()=>setDone(k,true)}}
+  else{st='The bracket is decided';go='See the calendar \u2192';dockAct=()=>show(3)}}
+ else{st='Locked days plus bracket winners';go='\u2190 Back to bracket';dockAct=()=>show(2)}
  $('dockSt').innerHTML=st;$('dockGo').textContent=go;$('dockGo').disabled=dis;
 }
-function render(){drawStrip();drawWho();if(tab===0)drawAdd();if(tab===1)drawIdeas();if(tab===2)drawBoard();if(tab===3)drawCal();drawDock()}
-function show(t){tab=t;const g=!me;$('gate').hidden=!g;$('tabs').hidden=g;$('dock').hidden=g;[0,1,2,3].forEach(i=>{$('v'+i).hidden=g||i!==t;$('t'+i).setAttribute('aria-selected',i===t)});render();window.scrollTo({top:0})}
+function drawProg(){
+ const sg=stage(),pg=$('prog');if(!me||sg>=4){pg.hidden=true;return}
+ const k=KEYS[sg],w=PEOPLE.filter(p=>!DN(p)[k]);pg.hidden=false;
+ pg.innerHTML=`<b>Round ${sg+1>3?3:sg+1}: ${RNAME[sg]}</b>`+PEOPLE.map(p=>`<span class="pp${DN(p)[k]?' ok':''}">${p}${DN(p)[k]?' \u2713':''}</span>`).join('')+(me==='Aaron'&&w.length&&w.length<5?`<button class="skip" id="skip">Move on without ${w.join(', ')}</button>`:'');
+}
+function lockText(t){const sg=stage(),need=TABSTAGE[t];const k=KEYS[sg],w=PEOPLE.filter(p=>!DN(p)[k]);
+ return `<h3>Opens when everyone finishes ${RNAME[sg]}</h3><p>${w.length?'Still waiting on '+w.join(', ')+'.':'Almost there.'}</p>`}
+function render(){drawStrip();drawWho();drawProg();for(let i=0;i<4;i++)$('t'+i).classList.toggle('lk',TABSTAGE[i]>stage());if(me)layout();if(tab===0)drawAdd();if(tab===1)drawIdeas();if(tab===2)drawBoard();if(tab===3)drawCal();drawDock()}
+function layout(){const lockd=TABSTAGE[tab]>stage();$('vL').hidden=!me||!lockd;if(lockd)$('lock').innerHTML=lockText(tab);[0,1,2,3].forEach(i=>{$('v'+i).hidden=!me||lockd||i!==tab;$('t'+i).setAttribute('aria-selected',i===tab)});$('dock').hidden=!me||lockd}
+function show(t){tab=t;const g=!me;$('gate').hidden=!g;$('tabs').hidden=g;if(g){$('vL').hidden=true;$('prog').hidden=true;$('dock').hidden=true;[0,1,2,3].forEach(i=>$('v'+i).hidden=true)}render();window.scrollTo({top:0})}
 
 $('t0').onclick=()=>show(0);$('t1').onclick=()=>show(1);$('t2').onclick=()=>show(2);$('t3').onclick=()=>show(3);
 $('who').addEventListener('click',e=>{if(e.target.id!=='sw')return;me=null;try{localStorage.removeItem(KEY+'-me')}catch(x){}show(tab)});
-$('ppl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!PEOPLE.includes(b.dataset.p))return;me=b.dataset.p;try{localStorage.setItem(KEY+'-me',me)}catch(x){}show(tab)});
+$('ppl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!PEOPLE.includes(b.dataset.p))return;me=b.dataset.p;try{localStorage.setItem(KEY+'-me',me)}catch(x){}show(tabFor(stage()))});
+$('prog').addEventListener('click',e=>{if(e.target.id!=='skip')return;confirmTap(e.target,'Tap again to move on',async()=>{const sg=stage(),k=KEYS[sg];for(const p of PEOPLE)if(!DN(p)[k])await setDone(k,true,p)})});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=+b.dataset.c;drawCats();drawIdeas()});
 $('ideas').addEventListener('click',e=>{
- const b=e.target.closest('[data-a]');if(!b)return;if(needMe())return;
+ const b=e.target.closest('[data-a]');if(!b)return;if(needMe())return;if(likeLock())return;
  const id=b.closest('.card').dataset.id;const m=mine();
  if(b.dataset.a==='like'){if(m.likes.includes(id)||m.stars.includes(id)){m.likes=m.likes.filter(x=>x!==id);m.stars=m.stars.filter(x=>x!==id)}else m.likes.push(id)}
  else{if(m.stars.includes(id))m.stars=m.stars.filter(x=>x!==id);else{if(m.stars.length>=3){toast('Three must-dos max. Drop one first.');return}m.stars.push(id);if(!m.likes.includes(id))m.likes.push(id)}}
@@ -443,14 +489,11 @@ $('ideas').addEventListener('click',e=>{
 });
 let armed=null;
 function confirmTap(btn,label,fn){if(armed!==btn){armed=btn;const t=btn.textContent;btn.textContent=label;setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=t}},3500);return}armed=null;fn()}
-async function doSeed(){S.seed=seedNow();S.r2={};persistLocal();render();await put('meta/brackets',S.seed);for(const p of PEOPLE)await del('r2/'+p);toast('Brackets seeded. Go vote!');show(2)}
 $('board').addEventListener('click',e=>{
- if(e.target.id==='seedBtn'){doSeed();return}
- const b=e.target.closest('.op');if(!b)return;if(needMe())return;
+ const b=e.target.closest('.op');if(!b||b.disabled)return;if(needMe())return;
  const r=Object.assign({},S.r2[me]||{});r[b.dataset.k]=b.dataset.id;r.name=me;S.r2[me]=r;drawBoard();drawStrip();drawDock();put('r2/'+me,r);
 });
-$('reseed').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again: this clears bracket votes',doSeed));
-$('dockGo').addEventListener('click',()=>{if(tab===0)show(1);else if(tab===1)show(2);else if(tab===2)show(3);else show(2)});
+$('dockGo').addEventListener('click',()=>{const was=stage();if(dockAct)Promise.resolve(dockAct()).then(()=>{if(stage()!==was)show(tabFor(stage()))})});
 $('aD').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=+b.dataset.d;if(!d)aDays=[];else aDays=aDays.includes(d)?aDays.filter(x=>x!==d):aDays.concat(d);drawAdd()});
 $('addForm').addEventListener('submit',e=>{e.preventDefault();if(needMe())return;const t=$('aT').value.trim();if(!t)return;
  const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -460,9 +503,9 @@ $('addForm').addEventListener('submit',e=>{e.preventDefault();if(needMe())return
  put('ideas/'+id,v)});
 $('fam').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;if(!S.ideas[id]||S.ideas[id].by!==me)return;delete S.ideas[id];for(const p of PEOPLE){const r=S.r1[p];if(r){r.likes=clean(r.likes).filter(x=>x!==id);r.stars=clean(r.stars).filter(x=>x!==id)}}drawAdd();drawDock();del('ideas/'+id)});
 $('copy').addEventListener('click',async()=>{const txt='Syrett Christmas Calendar\n'+calRows().map(r=>`${lab(r.d)} (${r.w}): ${r.t}${r.s?' | '+r.s:''}`).join('\n');try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied. Paste it to Claude to book it all.'}catch(x){$('msg').textContent='Copy was blocked here. Take a screenshot instead.'}});
-$('wipe').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again to clear every vote',async()=>{S={r1:{},r2:{},seed:null,ideas:S.ideas};persistLocal();render();for(const p of PEOPLE){await del('r1/'+p);await del('r2/'+p)}await del('meta/brackets');$('msg').textContent='All votes cleared.'}));
+$('wipe').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again to clear every vote',async()=>{S={r1:{},r2:{},seed:null,ideas:S.ideas,done:{}};persistLocal();show(0);for(const p of PEOPLE){await del('r1/'+p);await del('r2/'+p);await del('meta/done_'+p)}await del('meta/brackets');$('msg').textContent='All votes cleared.'}));
 
-drawCats();show(0);syncLine();
+drawCats();show(tabFor(stage()));syncLine();
 
 (async()=>{
  try{
@@ -472,9 +515,9 @@ drawCats();show(0);syncLine();
   const timer=setTimeout(()=>{},10000);
   const ok=()=>{if(!shared){shared=true;syncLine()}clearTimeout(timer)};
   db.collection('r1').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(v&&PEOPLE.includes(v.name))n[v.name]=v});S.r1=n;render()},()=>{});
-  db.collection('r2').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(v&&PEOPLE.includes(v.name))n[v.name]=v});S.r2=n;if(tab!==1)render();else{drawStrip();drawDock()}},()=>{});
+  db.collection('r2').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(v&&PEOPLE.includes(v.name))n[v.name]=v});S.r2=n;if(tab===2)drawBoard();drawDock()},()=>{});
   db.collection('ideas').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();const n={};s.docs.forEach(d=>{const v=d.data();if(famIdea(v))n[v.id]=v});S.ideas=n;if(tab===0)drawAdd();else if(tab===1)drawIdeas();drawDock()},()=>{});
-  db.doc('meta/brackets').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.exists)return;ok();S.seed=s.exists?s.data():null;render()},()=>{});
+  db.collection('meta').onSnapshot(s=>{if(s.metadata&&s.metadata.fromCache&&!s.docs.length)return;ok();let sd=null;const dn={};s.docs.forEach(d=>{const v=d.data();if(!v)return;if(v.kind==='done'&&PEOPLE.includes(v.name))dn[v.name]=v;else if(v.days&&typeof v.days==='object')sd=v});const was=stage();S.seed=sd;S.done=dn;if(me&&stage()!==was)show(tabFor(stage()));else render();advance()},()=>{});
  }catch(e){}
 })();
 }
