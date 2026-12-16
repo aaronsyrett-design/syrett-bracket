@@ -166,7 +166,7 @@ main{padding:18px 0 120px}
 
   <section id="v0">
     <div class="lead">
-      <div><h2>Round 1: suggest ideas</h2><p>Optional. Anything goes, from a breakfast spot to a day trip. When you're done, tap &ldquo;I'm done suggesting&rdquo; at the bottom.</p></div>
+      <div><h2>Round 1: suggest ideas</h2><p>Optional, and anonymous. Anything goes, from a breakfast spot to a day trip. When you're done, tap &ldquo;I'm done suggesting&rdquo; at the bottom.</p></div>
     </div>
     <form class="add" id="addForm" autocomplete="off">
       <label for="aT">Your idea</label>
@@ -322,7 +322,7 @@ const IDEAS=[
  I('cookies',5,'Cookie drop','Afternoon','Neighbors and friends','Bake, box and deliver. Ring and run optional.',OPEN,'')
 ];
 const BASE=Object.fromEntries(IDEAS.map(x=>[x.id,x]));
-const famIdea=(v)=>{if(!v||typeof v.id!=='string'||!/^u[a-z0-9]{4,30}$/.test(v.id)||!PEOPLE.includes(v.by))return null;const ds=Array.isArray(v.days)?v.days.filter(d=>OPEN.includes(d)):[];return{id:v.id,c:7,by:v.by,t:String(v.t||'').slice(0,70)||'Untitled idea',when:String(v.w||'').slice(0,70)||'Any time',where:'Added by '+v.by,note:String(v.n||'').slice(0,120),days:ds.length?ds:OPEN,src:''}};
+const famIdea=(v)=>{if(!v||typeof v.id!=='string'||!/^u[a-z0-9]{4,30}$/.test(v.id)||!PEOPLE.includes(v.by))return null;const ds=Array.isArray(v.days)?v.days.filter(d=>OPEN.includes(d)):[];return{id:v.id,c:7,by:v.by,t:String(v.t||'').slice(0,70)||'Untitled idea',when:String(v.w||'').slice(0,70)||'Any time',where:'Family idea',note:String(v.n||'').slice(0,120),days:ds.length?ds:OPEN,src:''}};
 const BYID=new Proxy({},{get:(o,k)=>BASE[k]||(S.ideas&&S.ideas[k]?famIdea(S.ideas[k]):undefined)});
 const ALL=()=>IDEAS.concat(Object.values(S.ideas||{}).map(famIdea).filter(Boolean));
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -410,7 +410,7 @@ function dayChips(ds){if(ds.length===OPEN.length)return '<span>Any open day</spa
 const likeLock=()=>stage()!==1||!!DN(me).l;
 function cardHTML(x){
  const m=mine(),lk=m.likes.includes(x.id),st=m.stars.includes(x.id);
- return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by?`<span class="by">${esc(x.by)}</span>`:''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}" ${likeLock()?'disabled':''}>${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}" ${likeLock()?'disabled':''}>${STAR}Must-do</button></div></article>`;
+ return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by&&x.by===me?'<span class="by">Yours</span>':''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}" ${likeLock()?'disabled':''}>${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}" ${likeLock()?'disabled':''}>${STAR}Must-do</button></div></article>`;
 }
 function drawIdeas(){$('ideas').innerHTML=ALL().filter(x=>cat<0||x.c===cat).map(cardHTML).join('')}
 function patchCard(id){const el=document.querySelector(`.card[data-id="${id}"]`);if(!el)return;const t=document.createElement('div');t.innerHTML=cardHTML(BYID[id]);const n=t.firstElementChild;n.classList.add('pop');el.replaceWith(n)}
@@ -420,9 +420,9 @@ function drawAdd(){
  $('closed0')&&$('closed0').remove();
  if(st>0||dn){const c=document.createElement('p');c.className='closed';c.id='closed0';c.textContent=st>0?'Suggestions are closed. Everyone has moved on to liking ideas.':'You\u2019re done suggesting. Waiting on the rest of the family.';$('addForm').before(c)}
  $('aD').innerHTML=`<button type="button" class="chip" data-d="0" aria-pressed="${!aDays.length}">Any open day</button>`+OPEN.map(d=>`<button type="button" class="chip" data-d="${d}" aria-pressed="${aDays.includes(d)}">${wd(d)} ${d===32?'Jan 1':d}</button>`).join('');
- const f=Object.values(S.ideas||{}).map(famIdea).filter(Boolean).sort((a,b)=>a.by.localeCompare(b.by));
+ const f=Object.values(S.ideas||{}).map(famIdea).filter(Boolean).sort((a,b)=>(b.by===me)-(a.by===me));
  $('famH').textContent=f.length?`Family ideas (${f.length})`:'Family ideas';
- $('fam').innerHTML=f.length?f.map(x=>`<article class="card"><div class="cat">Family idea<span class="by">${esc(x.by)}</span></div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}<div class="days">${dayChips(x.days)}</div>${x.by===me?`<div class="acts"><button class="x" data-del="${x.id}">Remove</button></div>`:''}</article>`).join(''):'<p class="how">No family ideas yet. Be the first.</p>';
+ $('fam').innerHTML=f.length?f.map(x=>`<article class="card"><div class="cat">Family idea${x.by===me?'<span class="by">Yours</span>':''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}<div class="days">${dayChips(x.days)}</div>${x.by===me?`<div class="acts"><button class="x" data-del="${x.id}">Remove</button></div>`:''}</article>`).join(''):'<p class="how">No family ideas yet. Be the first.</p>';
 }
 function drawBoard(){
  const st=stage();if(!S.seed){$('board').innerHTML='';return}
