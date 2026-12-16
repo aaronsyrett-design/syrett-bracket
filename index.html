@@ -57,7 +57,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 <header class="top">
   <div class="wrap">
     <h1>Syrett Holiday Bracketology</h1>
-    <p>Round 1: everyone adds their own ideas. Round 2: like every idea you'd do and pick three must-dos. Round 3: the top ideas get seeded into a four-way bracket for each open day and the family votes head to head. Round 4: the winners become our calendar.</p>
+    <p>Suggest ideas, like the ones you'd do, then vote head to head in a bracket for each open day. The winners become our calendar. Your likes and votes stay private.</p>
     <div class="strip" id="strip"></div>
     <div class="legend"><span>White = already locked</span><span>Dashed = open day</span><span>Gold = bracket winner</span></div>
   </div>
@@ -71,6 +71,20 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .nm{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
 .nm[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .who.flash .nm{animation:fl .5s 2}
+.who strong{font-size:15px}
+.sw{border:0;background:transparent;color:var(--red2);font-weight:700;text-decoration:underline;min-height:44px;padding:0 6px}
+.gate{padding:26px 0 40px;max-width:640px}
+.gate h2{font-size:clamp(34px,6vw,48px);font-weight:900}
+.gate p{color:var(--mute);margin:6px 0 18px}
+.gate .ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.gate .ppl button{font-family:"Big Shoulders Display",Impact,sans-serif;font-size:30px;font-weight:800;min-height:72px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.gate .ppl button:hover{border-color:var(--red)}
+.add .row1{display:flex;gap:8px}
+.add .row1 input{flex:1}
+.add details{margin-top:4px}
+.add summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--red2);min-height:40px;display:flex;align-items:center}
+.added{font-size:15px;font-weight:600;margin:0 0 18px;padding:12px 14px;border-radius:12px;background:var(--ice)}
+.added button{border:0;background:transparent;color:var(--red2);font-weight:700;text-decoration:underline;padding:0;min-height:0}
 @keyframes fl{50%{border-color:var(--gold);background:var(--ice)}}
 .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 .tab{border:0;background:transparent;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700;color:var(--mute)}
@@ -81,10 +95,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 <div class="bar">
   <div class="wrap">
     <div class="who" id="who"><b>I'm</b></div>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="t0" aria-selected="true">1 Ideas</button>
-      <button class="tab" role="tab" id="t1" aria-selected="false">2 Pick</button>
-      <button class="tab" role="tab" id="t2" aria-selected="false">3 Brackets</button>
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" id="t0" aria-selected="true">1 Suggest</button>
+      <button class="tab" role="tab" id="t1" aria-selected="false">2 Like</button>
+      <button class="tab" role="tab" id="t2" aria-selected="false">3 Bracket</button>
       <button class="tab" role="tab" id="t3" aria-selected="false">4 Calendar</button>
     </div>
     <div class="sync" id="sync">Votes save on this phone. Pass it around the table.</div>
@@ -130,28 +144,36 @@ main{padding:18px 0 120px}
 @keyframes pop{50%{transform:scale(1.03)}}
 </style>
 <main class="wrap">
+  <section id="gate" class="gate" hidden>
+    <h2>Who's playing?</h2>
+    <p>Tap your name. Your likes and votes stay private.</p>
+    <div class="ppl" id="ppl"></div>
+  </section>
+
   <section id="v0">
     <div class="lead">
-      <div><h2>Round 1: add your ideas</h2><p>Anything goes, from a breakfast spot to a full day trip. Your ideas join the researched list in Round 2, tagged with your name.</p></div>
+      <div><h2>Round 1: suggest ideas</h2><p>Optional. Anything goes, from a breakfast spot to a day trip. When you're done, tap Next at the bottom.</p></div>
     </div>
     <form class="add" id="addForm" autocomplete="off">
-      <label for="aT">Idea</label>
-      <input id="aT" maxlength="70" placeholder="Example: Red Iguana dinner" required>
-      <label for="aW">Where or when (optional)</label>
-      <input id="aW" maxlength="70" placeholder="Example: downtown, any night">
-      <label for="aN">Why it's great (optional)</label>
-      <input id="aN" maxlength="120" placeholder="Example: best mole in Utah">
-      <span class="lbl">Which days could it work?</span>
-      <div class="chips" id="aD"></div>
-      <button class="go" type="submit">Add my idea</button>
+      <label for="aT">Your idea</label>
+      <div class="row1"><input id="aT" maxlength="70" placeholder="Example: Red Iguana dinner" required><button class="go" type="submit">Add</button></div>
+      <details id="more"><summary>Add details (optional)</summary>
+        <label for="aW">Where or when</label>
+        <input id="aW" maxlength="70" placeholder="Example: downtown, any night">
+        <label for="aN">Why it's great</label>
+        <input id="aN" maxlength="120" placeholder="Example: best mole in Utah">
+        <span class="lbl">Which days could it work?</span>
+        <div class="chips" id="aD"></div>
+      </details>
     </form>
+    <p class="added" id="added" hidden></p>
     <h3 class="sub" id="famH">Family ideas</h3>
     <div class="grid" id="fam"></div>
   </section>
 
   <section id="v1" hidden>
     <div class="lead">
-      <div><h2>Round 2: like everything you'd do</h2><p>No limit on likes. Three must-dos each count triple. Family ideas sit next to a researched list checked against this year’s real dates, times and prices.</p></div>
+      <div><h2>Round 2: like ideas</h2><p>Tap Like on everything you'd do, no limit. Star up to three must-dos; they count triple. Only you see what you picked.</p></div>
     </div>
     <div class="chips" id="cats"></div>
     <div class="grid" id="ideas"></div>
@@ -187,7 +209,7 @@ main{padding:18px 0 120px}
 </style>
   <section id="v2" hidden>
     <div class="lead">
-      <div><h2>Round 3: bracketology</h2><p id="v2sub"></p></div>
+      <div><h2>Round 3: bracket</h2><p id="v2sub"></p></div>
       <button class="go ghost" id="reseed">Reseed from Round 1</button>
     </div>
     <p class="how">Seeding: a like is 1 point, a must-do is 3. Ideas go to the days they can actually happen, and the top seeds are spread so no day gets two favorites. Seed 1 plays seed 4, seed 2 plays seed 3, winners meet in the final. Ties go to the higher seed.</p>
@@ -208,7 +230,7 @@ main{padding:18px 0 120px}
 @media(max-width:600px){.row{grid-template-columns:76px minmax(0,1fr)}.board{grid-template-columns:1fr}}
 </style>
   <section id="v3" hidden>
-    <div class="lead"><div><h2>Round 4: the calendar</h2><p id="v3sub"></p></div></div>
+    <div class="lead"><div><h2>Round 4: calendar</h2><p id="v3sub"></p></div></div>
     <div class="cal" id="cal"></div>
     <div class="tools"><button class="go" id="copy">Copy the calendar</button><button class="go ghost" id="wipe">Clear every vote</button></div>
     <p class="msg" id="msg" aria-live="polite"></p>
@@ -219,7 +241,7 @@ main{padding:18px 0 120px}
 .dock .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 .dock .st{font-size:14px;font-weight:600}
 .dock .st b{color:var(--gold)}
-.dock .go{margin-left:auto;padding:10px 16px;min-height:44px}
+.dock .go{margin-left:auto;padding:10px 16px;min-height:44px;background:var(--bg);color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--gold);color:#2a1d00;font-weight:700;padding:10px 16px;border-radius:10px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -351,15 +373,16 @@ function drawStrip(){
    :`<div class="tile open"><span class="dn">${d===32?1:d}</span><span class="wd">${w}</span><span class="ev">Open</span></div>`}).join('');
 }
 function drawWho(){
- $('who').innerHTML='<b>I’m</b>'+PEOPLE.map(p=>`<button class="nm" data-p="${p}" aria-pressed="${me===p}">${p}</button>`).join('');
+ $('who').innerHTML=me?`<b>Playing as</b><strong>${esc(me)}</strong><button class="sw" id="sw">Switch</button>`:'<b>Pick your name below</b>';
+ $('ppl').innerHTML=PEOPLE.map(p=>`<button data-p="${p}">${p}</button>`).join('');
 }
-function needMe(){if(me)return false;const w=$('who');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash');toast('Tap your name first');window.scrollTo({top:$('who').getBoundingClientRect().top+scrollY-10,behavior:'smooth'});return true}
+function needMe(){if(me)return false;show(tab);return true;const w=$('who');w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash');toast('Tap your name first');window.scrollTo({top:$('who').getBoundingClientRect().top+scrollY-10,behavior:'smooth'});return true}
 
 function drawCats(){$('cats').innerHTML=[['All',-1],...CATS.map((c,i)=>[c,i])].map(([c,i])=>`<button class="chip" data-c="${i}" aria-pressed="${cat===i}">${esc(c)}</button>`).join('')}
 function dayChips(ds){if(ds.length===OPEN.length)return '<span>Any open day</span>';return ds.map(d=>`<span>${wd(d)} ${d===32?'Jan 1':d}</span>`).join('')}
 function cardHTML(x){
- const m=mine(),lk=m.likes.includes(x.id),st=m.stars.includes(x.id),{f}=score(x.id);
- return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by?`<span class="by">${esc(x.by)}</span>`:''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}">${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}">${STAR}Must-do</button><span class="fans">${f.map(([p,s])=>`<i class="${s?'s':''}" title="${p}">${p[0]}</i>`).join('')}</span></div></article>`;
+ const m=mine(),lk=m.likes.includes(x.id),st=m.stars.includes(x.id);
+ return `<article class="card${st?' star':lk?' liked':''}" data-id="${x.id}"><div class="cat">${CATS[x.c]}${x.by?`<span class="by">${esc(x.by)}</span>`:''}</div><h3>${esc(x.t)}</h3><div class="meta">${esc(x.when)} · ${esc(x.where)}</div><div class="note">${esc(x.note)}</div><div class="days">${dayChips(x.days)}</div>${x.src?`<div class="src"><a href="${x.src}" target="_blank" rel="noopener">Source</a></div>`:''}<div class="acts"><button class="like" data-a="like" aria-pressed="${lk||st}">${HEART}Like</button><button class="must" data-a="star" aria-pressed="${st}">${STAR}Must-do</button></div></article>`;
 }
 function drawIdeas(){$('ideas').innerHTML=ALL().filter(x=>cat<0||x.c===cat).map(cardHTML).join('')}
 function patchCard(id){const el=document.querySelector(`.card[data-id="${id}"]`);if(!el)return;const t=document.createElement('div');t.innerHTML=cardHTML(BYID[id]);const n=t.firstElementChild;n.classList.add('pop');el.replaceWith(n)}
@@ -372,8 +395,8 @@ function drawAdd(){
 }
 function drawBoard(){
  const n=inR1().length;
- if(!S.seed){$('v2sub').textContent=`${n} of 5 have picked in Round 1.`;$('reseed').hidden=true;
-  $('board').innerHTML=`<div class="empty"><h3>Brackets aren’t seeded yet</h3><p>When everyone has liked their ideas in Round 1, seed the brackets. Each open day gets up to four contenders.</p><button class="go" id="seedBtn" ${n?'':'disabled'}>Seed the brackets</button></div>`;return}
+ if(!S.seed){$('v2sub').textContent=`${n} of 5 have liked ideas in Round 2.`;$('reseed').hidden=true;
+  $('board').innerHTML=`<div class="empty"><h3>Brackets aren’t seeded yet</h3><p>When everyone has finished liking ideas in Round 2, seed the brackets. Each open day gets up to four contenders.</p><button class="go" id="seedBtn" ${n?'':'disabled'}>Seed the brackets</button></div>`;return}
  $('reseed').hidden=false;
  $('v2sub').textContent=`${votesIn()} of 5 have finished voting. Tap the one you want in each matchup.`;
  const my=(me&&S.r2[me])||{};
@@ -382,8 +405,8 @@ function drawBoard(){
   const head=`<header><span class="disp">${lab(d)}</span><b>${wd(d)}</b></header>${NOTE[d]?`<p class="dnote">${esc(NOTE[d])}</p>`:''}`;
   if(!b.sd.length)return `<div class="day">${head}<p class="dnote">Nobody liked an idea that fits this day. Free day, or reseed after more likes.</p></div>`;
   if(b.sd.length===1)return `<div class="day">${head}<p class="dnote">Only one idea fits, so it wins by default.</p><div class="wn"><span>Winner</span>${esc(BYID[b.sd[0]].t)}</div></div>`;
-  const ms=b.M.map(m=>{const {c,who}=count(m.k,m.p);const w=winOf(m.k,m.p,b.sd);
-   return `<div class="rd">${m.r}</div><div class="m">${m.p.map((id,i)=>`<button class="op${my[m.k]===id?' mine':''}${m.r==='Final'&&id===b.champ?' champ':(c[0]+c[1]&&id===w?' ahead':'')}" data-k="${m.k}" data-id="${id}" title="${esc(who[i].join(', '))}"><span class="sd">${b.sd.indexOf(id)+1}</span><span class="tt">${esc(BYID[id].t)}<small>${esc(BYID[id].when)}</small></span><span class="vc">${'<i></i>'.repeat(c[i])}</span></button>`).join('<div class="vs">vs</div>')}</div>`}).join('');
+  const ms=b.M.map(m=>{
+   return `<div class="rd">${m.r}</div><div class="m">${m.p.map((id,i)=>`<button class="op${my[m.k]===id?' mine':''}${m.r==='Final'&&id===b.champ?' champ':''}" data-k="${m.k}" data-id="${id}"><span class="sd">${b.sd.indexOf(id)+1}</span><span class="tt">${esc(BYID[id].t)}<small>${esc(BYID[id].when)}</small></span><span class="vc"></span></button>`).join('<div class="vs">vs</div>')}</div>`}).join('');
   return `<div class="day">${head}${ms}<div class="wn"><span>Leading</span>${esc(BYID[b.champ].t)}</div></div>`}).join('')+'</div>';
 }
 
@@ -397,17 +420,18 @@ function drawCal(){
 }
 function drawDock(){
  const m=mine(),n=inR1().length;let st='',go='',dis=false;
- if(tab===0){const n0=Object.keys(S.ideas||{}).length;st=me?`${me}: <b>${Object.values(S.ideas||{}).filter(v=>v.by===me).length}</b> of your ideas added \u00b7 ${n0} family ideas total`:'Tap your name to add ideas';go='Start picking'}
- else if(tab===1){st=me?`${me}: <b>${m.likes.length}</b> liked · must-dos <b>${m.stars.length}/3</b> · ${n} of 5 in`:'Tap your name to start picking';go=S.seed?'Go vote':'Seed the brackets';dis=!S.seed&&!n}
- else if(tab===2){const v=votesIn();st=S.seed?`<b>${v}</b> of 5 finished voting`:'Not seeded yet';go='See the calendar'}
- else{st='Locked days plus bracket winners';go='Back to brackets'}
+ if(tab===0){const n0=Object.keys(S.ideas||{}).length;st=`You've suggested <b>${Object.values(S.ideas||{}).filter(v=>v.by===me).length}</b> \u00b7 ${n0} from the family`;go='Next: like ideas \u2192'}
+ else if(tab===1){st=`You liked <b>${m.likes.length}</b> \u00b7 must-dos <b>${m.stars.length}/3</b>`;go='Next: bracket \u2192'}
+ else if(tab===2){const v=votesIn();st=S.seed?`<b>${v}</b> of 5 finished voting`:'Not seeded yet';go='Next: calendar \u2192'}
+ else{st='Locked days plus bracket winners';go='\u2190 Back to bracket'}
  $('dockSt').innerHTML=st;$('dockGo').textContent=go;$('dockGo').disabled=dis;
 }
 function render(){drawStrip();drawWho();if(tab===0)drawAdd();if(tab===1)drawIdeas();if(tab===2)drawBoard();if(tab===3)drawCal();drawDock()}
-function show(t){tab=t;[0,1,2,3].forEach(i=>{$('v'+i).hidden=i!==t;$('t'+i).setAttribute('aria-selected',i===t)});render();window.scrollTo({top:0})}
+function show(t){tab=t;const g=!me;$('gate').hidden=!g;$('tabs').hidden=g;$('dock').hidden=g;[0,1,2,3].forEach(i=>{$('v'+i).hidden=g||i!==t;$('t'+i).setAttribute('aria-selected',i===t)});render();window.scrollTo({top:0})}
 
 $('t0').onclick=()=>show(0);$('t1').onclick=()=>show(1);$('t2').onclick=()=>show(2);$('t3').onclick=()=>show(3);
-$('who').addEventListener('click',e=>{const b=e.target.closest('.nm');if(!b)return;me=b.dataset.p;try{localStorage.setItem(KEY+'-me',me)}catch(x){}render()});
+$('who').addEventListener('click',e=>{if(e.target.id!=='sw')return;me=null;try{localStorage.removeItem(KEY+'-me')}catch(x){}show(tab)});
+$('ppl').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!PEOPLE.includes(b.dataset.p))return;me=b.dataset.p;try{localStorage.setItem(KEY+'-me',me)}catch(x){}show(tab)});
 $('cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=+b.dataset.c;drawCats();drawIdeas()});
 $('ideas').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;if(needMe())return;
@@ -425,12 +449,14 @@ $('board').addEventListener('click',e=>{
  const r=Object.assign({},S.r2[me]||{});r[b.dataset.k]=b.dataset.id;r.name=me;S.r2[me]=r;drawBoard();drawStrip();drawDock();put('r2/'+me,r);
 });
 $('reseed').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again: this clears bracket votes',doSeed));
-$('dockGo').addEventListener('click',e=>{if(tab===0)show(1);else if(tab===1){if(S.seed)show(2);else confirmTap(e.currentTarget,'Tap again to seed',doSeed)}else if(tab===2)show(3);else show(2)});
+$('dockGo').addEventListener('click',()=>{if(tab===0)show(1);else if(tab===1)show(2);else if(tab===2)show(3);else show(2)});
 $('aD').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const d=+b.dataset.d;if(!d)aDays=[];else aDays=aDays.includes(d)?aDays.filter(x=>x!==d):aDays.concat(d);drawAdd()});
 $('addForm').addEventListener('submit',e=>{e.preventDefault();if(needMe())return;const t=$('aT').value.trim();if(!t)return;
  const id='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  const v={id,by:me,t:t.slice(0,70),w:$('aW').value.trim().slice(0,70),n:$('aN').value.trim().slice(0,120),days:aDays.slice(),at:Date.now()};
- S.ideas[id]=v;$('aT').value='';$('aW').value='';$('aN').value='';aDays=[];drawAdd();drawDock();toast('Added. It\u2019s in the Pick round now.');put('ideas/'+id,v)});
+ S.ideas[id]=v;$('aT').value='';$('aW').value='';$('aN').value='';aDays=[];$('more').open=false;drawAdd();drawDock();
+ const a=$('added');a.hidden=false;a.innerHTML='';a.append('Added \u201c'+v.t+'\u201d. Add another, or ');const nb=document.createElement('button');nb.type='button';nb.textContent='go like ideas \u2192';nb.onclick=()=>show(1);a.append(nb);
+ put('ideas/'+id,v)});
 $('fam').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;if(!S.ideas[id]||S.ideas[id].by!==me)return;delete S.ideas[id];for(const p of PEOPLE){const r=S.r1[p];if(r){r.likes=clean(r.likes).filter(x=>x!==id);r.stars=clean(r.stars).filter(x=>x!==id)}}drawAdd();drawDock();del('ideas/'+id)});
 $('copy').addEventListener('click',async()=>{const txt='Syrett Christmas Calendar\n'+calRows().map(r=>`${lab(r.d)} (${r.w}): ${r.t}${r.s?' | '+r.s:''}`).join('\n');try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied. Paste it to Claude to book it all.'}catch(x){$('msg').textContent='Copy was blocked here. Take a screenshot instead.'}});
 $('wipe').addEventListener('click',e=>confirmTap(e.currentTarget,'Tap again to clear every vote',async()=>{S={r1:{},r2:{},seed:null,ideas:S.ideas};persistLocal();render();for(const p of PEOPLE){await del('r1/'+p);await del('r2/'+p)}await del('meta/brackets');$('msg').textContent='All votes cleared.'}));
